@@ -1274,7 +1274,7 @@ https://github.com/nodeca/pako/blob/main/LICENSE
 <script>
 const BUILD="web";
 const LOGO_DEFAULT="";
-const LOCAL_VERSION="7.3 · 26 de noviembre de 2026";
+const LOCAL_VERSION="7.3.2 · 10 de diciembre de 2026";
 /* ===== núcleo: datos, utilidades, editor genérico ===== */
 /* edición: «delegado» (el portal de Fran) o «clase» (el portal para los delegados y subdelegados de cada clase) */
 const ED=typeof EDICION!=='undefined'?EDICION:'delegado';
@@ -5915,7 +5915,7 @@ const CO_PET={
   biblioteca:'Garantizar que la biblioteca pueda usarse para estudiar durante todo el horario lectivo, sin cierres ni desalojos por eventos, y celebrar los eventos en espacios destinados a ello.',
   comedor:'Mantener el comedor libre de eventos en la franja de comidas (de 13:30 a 15:30) y mejorar la zona común del primer piso: más puestos y microondas, más limpieza y medidas contra el ruido y los olores.',
   estudio:'Habilitar salas de estudio en silencio suficientes, insonorizadas y con un sistema de reserva, y permitir el uso de las aulas libres para estudiar entre clases.',
-  impresion:'Reparar o sustituir las impresoras averiadas, estabilizar la web del servicio de impresión, devolver el saldo cobrado por impresiones fallidas y fijar un plazo máximo para resolver las averías.',
+  impresion:'Reparar o sustituir las impresoras averiadas, estabilizar la web del servicio de impresión, devolver el saldo cobrado por impresiones fallidas y resolver las averías con más rapidez.',
   apertura:'Adelantar la apertura del edificio a las {hora} los días lectivos o, como mínimo, habilitar un espacio interior donde esperar.',
   aulas:'Revisar y adecuar las aulas: climatización, enchufes y equipos.',
   wifi:'Mejorar la cobertura de la wifi y el estado de los equipos.',
@@ -6184,9 +6184,9 @@ function coResumenAuto(c,A){
   let s=`Un total de ${A.N} estudiantes${A.grados>1?` de ${A.grados} grados distintos`:''} respondieron ${coPeriodo(A)}${coRapidez(A)?', '+coRapidez(A)+',':''} a una encuesta anónima sobre ${coTema(c.titulo)}.`;
   if(K.length){
     const fuerte=K.filter(k=>k.p>=70).length>=3;
-    s+=` ${fuerte?'Los resultados muestran un problema generalizado, no puntual:':'Estos son los principales resultados:'} ${coLista(K.slice(0,3).map(f))}.`;
+    s+=` ${fuerte?'Los resultados muestran que no se trata de casos aislados:':'Estos son los principales resultados:'} ${coLista(K.slice(0,3).map(f))}.`;
     if(K.length>3)s+=` Además, ${coLista(K.slice(3,6).map(f))}.`;
-    if(fuerte)s+=' Son carencias que afectan cada día a la vida académica del alumnado y que requieren medidas concretas, con plazos y responsables.';
+    if(fuerte)s+=' '+CO_CIERRE;
   }
   return s;
 }
@@ -6195,18 +6195,21 @@ function coHora(A){
   return '';
 }
 function coAreasCon(A){const s=[];A.inds.forEach(it=>{if(it.ind&&!it.top&&!it.ctx&&!s.includes(it.area))s.push(it.area)});return A.orden.filter(a=>s.includes(a))}
-function coPeticionesAuto(A,plazo){
+function coPeticionesAuto(A){
   const h=coHora(A);
   const L=coAreasCon(A).filter(a=>CO_PET[a]).map(a=>a==='apertura'?(h?CO_PET.apertura.replace('{hora}',h):'Adelantar la apertura del edificio los días lectivos o, como mínimo, habilitar un espacio interior donde esperar.'):CO_PET[a]);
-  L.push(`Responder por escrito a este informe en un plazo de ${plazo} días hábiles, indicando para cada petición la medida que se adoptará, la persona responsable y la fecha prevista, y convocar una reunión de seguimiento con la representación estudiantil.`);
+  L.push('Estudiar estas peticiones junto con la representación estudiantil, en una reunión en la que podamos valorar las posibles soluciones.');
   return L.join('\n');
 }
+/* textos guardados con versiones anteriores: sin el plazo de respuesta */
+function coSinPlazo(t){return String(t||'').split('\n').filter(l=>!/^\s*(\d+[.)]\s*)?Responder por escrito a este informe en un plazo de \d+ días hábiles/i.test(l)).join('\n').replace(/ Son carencias que afectan cada día a la vida académica del alumnado y que requieren medidas concretas, con plazos y responsables\./,' '+CO_CIERRE).replace('Los resultados muestran un problema generalizado, no puntual:','Los resultados muestran que no se trata de casos aislados:')}
+const CO_CIERRE='Son situaciones que afectan cada día a la vida académica del alumnado y que nos gustaría poder mejorar junto con la universidad.';
 function coInf(c,A){
-  const s=(c.cfg&&c.cfg.inf)||{},plazo=Math.max(1,Math.min(90,Number(s.plazo)||15));
+  const s=(c.cfg&&c.cfg.inf)||{};
   return {titulo:s.titulo||'Informe sobre '+coTema(c.titulo),dest:s.dest??'Dirección de la Universidad Camilo José Cela',cc:s.cc??'',
-    firma:s.firma??(CFG.firma||''),cargo:s.cargo??'Vocal del Consejo de Estudiantes de la Universidad Camilo José Cela',otros:s.otros??'',plazo,sede:s.sede??'',
-    resumen:s.resumen||coResumenAuto(c,A),resumenAuto:!s.resumen,peticiones:s.peticiones||coPeticionesAuto(A,plazo),petAuto:!s.peticiones,
-    carta:s.carta!==false,fund:s.fund!==false,pasos:s.pasos!==false,anexo:s.anexo!==false};
+    firma:s.firma??(CFG.firma||''),cargo:s.cargo??'Vocal del Consejo de Estudiantes de la Universidad Camilo José Cela',otros:s.otros??'',sede:s.sede??'',
+    resumen:s.resumen?coSinPlazo(s.resumen):coResumenAuto(c,A),resumenAuto:!s.resumen,peticiones:s.peticiones?coSinPlazo(s.peticiones):coPeticionesAuto(A),petAuto:!s.peticiones,
+    carta:s.carta!==false,fund:s.fund!==false,anexo:s.anexo!==false};
 }
 function coExpone(c,A,I){
   const L=[`Que ${coPeriodo(A)} la representación estudiantil ha realizado una encuesta anónima sobre ${coTema(c.titulo)}, a la que han respondido ${A.N} estudiantes${A.grados>1?` de ${A.grados} grados distintos`:''}${coRapidez(A)?' '+coRapidez(A):''}. Sus resultados completos se recogen en el informe adjunto.`];
@@ -6215,7 +6218,7 @@ function coExpone(c,A,I){
     if(its.length)L.push(`Que, en cuanto ${CO_AREA[a][2].replace(/^el /,'al ').replace(/^(?!al )/,'a ')}, ${coLista(its.map(it=>`el ${it.ind.p} % ${it.ind.lab}`))}.`);
   });
   if(A.contactos.length)L.push(`Que ${A.contactos.length} ${A.contactos.length===1?'estudiante se ha ofrecido':'estudiantes se han ofrecido'} a sumarse formalmente a esta queja y a aportar pruebas.`);
-  L.push('Que esta situación no se ajusta al derecho del estudiantado a contar con servicios generales accesibles y de calidad y a disponer de espacios dedicados al estudiantado, reconocido en el artículo 6.1, letras ai) y ak), del Estatuto del Estudiantado Universitario, aprobado por el Real Decreto 855/2026, de 21 de octubre.');
+  L.push('Que el Estatuto del Estudiantado Universitario (Real Decreto 855/2026, de 21 de octubre) reconoce el derecho del estudiantado a contar con servicios generales accesibles y de calidad y a disponer de espacios dedicados al estudiantado (artículo 6.1, letras ai y ak), y que estas peticiones buscan avanzar precisamente en esa línea.');
   return L;
 }
 const CO_FUND=[
@@ -6223,10 +6226,8 @@ const CO_FUND=[
   ['Mismo Estatuto, artículo 6.1.ak)','reconoce el derecho «a disponer en las universidades de espacios dedicados al estudiantado».'],
   ['Mismo Estatuto, artículos 32.h) y 33.a)','atribuyen a la representación estudiantil la tarea de canalizar ante los órganos competentes las sugerencias, quejas y reclamaciones del estudiantado.'],
   ['Mismo Estatuto, artículos 6.1.ag) y 7.8','reconocen la participación del estudiantado, a través de sus representantes, en los sistemas de garantía de la calidad y en su seguimiento.'],
-  ['Manual del Sistema de Garantía Interna de Calidad de la UCJC','prevé que el Consejo de Estudiantes traslade y haga el seguimiento de las sugerencias, quejas, felicitaciones y reclamaciones globales del alumnado.'],
-  ['Guía de evaluación para la renovación de la acreditación de los títulos (Fundación madri+d), criterios 5 y 7','exigen que los recursos materiales y los servicios puestos a disposición del título sean adecuados y valoran la satisfacción del estudiantado con las instalaciones, las infraestructuras y los servicios.']
+  ['Manual del Sistema de Garantía Interna de Calidad de la UCJC','prevé que el Consejo de Estudiantes traslade y haga el seguimiento de las sugerencias, quejas, felicitaciones y reclamaciones globales del alumnado.']
 ];
-const CO_PASOS='Si en el plazo indicado no se recibe una respuesta por escrito con medidas concretas, la representación estudiantil trasladará este informe al Defensor Universitario y a la Comisión de Garantía de Calidad de la Universidad, y lo pondrá en conocimiento de los paneles de evaluación en los procesos de seguimiento y renovación de la acreditación de los títulos, en los que se valoran los recursos materiales, los servicios y la satisfacción del estudiantado con las instalaciones.';
 function coCitasInforme(A){
   const ok=A.T.filter(t=>t.ok&&!t.no),star=ok.filter(t=>t.star),manual=star.length>0,out={},usados=new Set(),cerca=t=>Math.abs(t.txt.length-220);
   const con=coAreasCon(A);
@@ -6251,14 +6252,15 @@ async function coPdf(c){
   const G=[150,35,74],INK=[29,31,33],GR=[96,98,99],SL=[78,98,112],ROSA=[245,233,237];
   const col=c=>pdf.setTextColor(c[0],c[1],c[2]),fill=c=>pdf.setFillColor(c[0],c[1],c[2]);
   const font=(st,sz)=>{pdf.setFont('helvetica',st);pdf.setFontSize(sz)};
-  const nueva=()=>W.ensure(1e4);
+  /* página nueva (sin dejar una en blanco si ya estamos al principio de una) */
+  let fresca=null;const nueva=()=>{W.ensure(1e4);fresca=[pdf.getNumberOfPages(),W.y]};const enFresca=()=>!!fresca&&fresca[0]===pdf.getNumberOfPages()&&fresca[1]===W.y;
   const pct=p=>p+' %';
   /* portada */
   W.y=62;font('bold',8.5);col(G);pdf.text('INFORME DE LA REPRESENTACIÓN ESTUDIANTIL',ML,W.y);W.y+=10;
   font('bold',23);col(INK);pdf.splitTextToSize(X(I.titulo),TW).forEach(l=>{pdf.text(l,ML,W.y);W.y+=10});
   W.y+=1;font('normal',11.5);col(GR);pdf.splitTextToSize(X(`Resultados de la encuesta al alumnado${I.sede?' · '+I.sede:''} · ${A.N} respuestas · ${coPeriodoCorto(A)}`),TW).forEach(l=>{pdf.text(l,ML,W.y);W.y+=5.6});
   W.y+=4;fill(G);pdf.rect(ML,W.y,TW,1.1,'F');W.y+=10;
-  const kv=[['Dirigido a',I.dest],['Con copia a',I.cc],['Presentado por',[I.firma,I.cargo].filter(Boolean).join(', ')],['Fecha',fmtLong(today())],['Respuesta solicitada',`En un plazo de ${I.plazo} días hábiles`]].filter(r=>r[1]);
+  const kv=[['Dirigido a',I.dest],['Con copia a',I.cc],['Presentado por',[I.firma,I.cargo].filter(Boolean).join(', ')],['Fecha',fmtLong(today())]].filter(r=>r[1]);
   kv.forEach(([k,v])=>{font('bold',9.5);col(GR);pdf.text(k.toUpperCase(),ML,W.y);font('normal',11);col(INK);const L=pdf.splitTextToSize(X(v),TW-48);L.forEach((l,i)=>pdf.text(l,ML+48,W.y+i*5.2));W.y+=Math.max(1,L.length)*5.2+3});
   const cifras=[[String(A.N),'estudiantes han respondido a la encuesta'],A.grados>1?[String(A.grados),'grados distintos representados']:null,coRapidez(A)&&A.horas<72?[A.horas<24?'<\u00a024\u00a0h':Math.ceil(A.horas/24)+'\u00a0días','han bastado para reunir las respuestas']:null].filter(Boolean);
   A.kpis.slice().sort((a,b)=>b.p-a.p).forEach(k=>{if(cifras.length<3)cifras.push([pct(k.p),k.lab.length>70?k.lab.slice(0,67).replace(/\s+\S*$/,'')+'…':k.lab])});
@@ -6282,7 +6284,8 @@ async function coPdf(c){
     firmar();
   }
   /* 1. resumen ejecutivo */
-  nueva();let sec=0;const S=t=>{if(sec)W.ensure(48);W.heading(X(`${++sec}. ${t}`),{before:sec===1?0:7})};
+  /* cada apartado empieza en una cara nueva */
+  let sec=0;const S=t=>{if(!enFresca())nueva();W.heading(X(`${++sec}. ${t}`),{before:0})};
   S('Resumen ejecutivo');W.para(X(I.resumen),{justify:true});W.gap(2);
   const tiles=(L)=>{const w=(TW-5)/2;for(let i=0;i<L.length;i+=2){const par=L.slice(i,i+2);font('normal',9.4);const ls=par.map(k=>pdf.splitTextToSize(X(k.lab),w-12));const hh=Math.max(31,22+Math.max(...ls.map(l=>l.length))*4.3+7);W.ensure(hh+4);const y=W.y;
     par.forEach((k,j)=>{const x=ML+j*(w+5);fill(ROSA);pdf.rect(x,y,w,hh,'F');fill(G);pdf.rect(x,y,1.6,hh,'F');font('bold',7.2);col(G);pdf.text(X((CO_AREA[k.area]||CO_AREA.general)[1].toUpperCase()),x+6,y+6.2);font('bold',22);pdf.text(pct(k.p),x+6,y+16.5);font('normal',9.4);col(INK);ls[j].forEach((l,li)=>pdf.text(l,x+6,y+22.6+li*4.3));font('normal',7.4);col(GR);pdf.text(`${k.n} de ${k.base} respuestas`,x+6,y+hh-3.6)});
@@ -6335,14 +6338,13 @@ async function coPdf(c){
   S('Peticiones');W.para(X('A la vista de estos resultados, la representación estudiantil solicita:'),{after:2});
   lines(I.peticiones).forEach((x,i)=>W.para(X(x),{lead:(i+1)+'. ',justify:true,after:2.2}));
   if(I.fund){S('Fundamentación');CO_FUND.forEach(([t,d])=>{W.ensure(12);W.para(X(t+':'),{bold:true,size:9.8,after:.4});W.para(X(d.charAt(0).toUpperCase()+d.slice(1)),{size:9.8,justify:true,after:2.4,indent:4})})}
-  if(I.pasos){S('Próximos pasos');W.para(X(CO_PASOS),{justify:true})}
   firmar();
   /* anexos */
   if(I.anexo){
     const ok=A.T.filter(t=>t.ok&&!t.no);
     if(ok.length){nueva();W.heading('Anexo I. Testimonios',{before:0});W.para(X(A.consent?'Se reproducen todos los testimonios de quienes han autorizado que se citen, tal y como los escribieron (solo se eliminan datos de contacto).':'Testimonios recogidos en la encuesta, tal y como los escribieron (solo se eliminan datos de contacto).'),{size:9.4,color:GR});
       A.textos.forEach(tq=>{const L=ok.filter(t=>t.q.k===tq.k);if(!L.length)return;W.ensure(16);W.sub(X(tq.h));L.forEach(t=>{W.para(X(coLimpia(t.txt).slice(0,900)),{lead:'T'+numCita[t.id]+'. ',size:9.4,after:1.6})})})}
-    W.ensure(30);W.heading(ok.length?'Anexo II. Cuestionario':'Anexo I. Cuestionario',{before:ok.length?8:0});
+    if(!enFresca())nueva();W.heading(ok.length?'Anexo II. Cuestionario':'Anexo I. Cuestionario',{before:0});
     const todas=[];A.qs.forEach(q=>{if(q.t==='likert')todas.push(q.h+' ('+q.items.map(i=>i.item).join(', ')+')');else todas.push(q.h)});A.textos.forEach(t=>todas.push(t.h+' (respuesta libre)'));
     todas.forEach((t,i)=>W.para(X(t),{lead:(i+1)+'. ',size:9.2,after:.8}));
   }
@@ -6422,7 +6424,7 @@ function coInfHTML(c,A){
   const chk=(k,l,v)=>`<label class="row small" for="coi-${k}" style="gap:6px"><input type="checkbox" id="coi-${k}" data-chg="coInfChk" data-k="${k}"${v?' checked':''}${canWrite?'':' disabled'}> ${l}</label>`;
   const cargos=[...new Set(['Vocal del Consejo de Estudiantes de la Universidad Camilo José Cela',...Object.values(AMB).map(a=>a.firma),'Delegado General de Estudiantes de la Universidad Camilo José Cela'])];
   return `<section class="panel stack"><h3 style="margin:0">Informe para Dirección</h3>
-      <p class="small muted" style="margin:0">Un PDF formal con portada, escrito de queja (expone y solicita), resumen con los datos más fuertes, resultados por ámbito con gráficos, testimonios autorizados, peticiones con plazo de respuesta, fundamentación normativa y anexos. Lo que cambies aquí se guarda.</p>
+      <p class="small muted" style="margin:0">Un PDF formal con portada, escrito de queja (expone y solicita), resumen con los datos más fuertes, resultados por ámbito con gráficos, testimonios autorizados, peticiones, fundamentación normativa y anexos. Lo que cambies aquí se guarda.</p>
       <div class="form">
         ${f('titulo','Título del informe',I.titulo,{wide:true})}
         ${f('dest','Dirigido a (una línea por persona u órgano)',I.dest,{wide:true,area:true,rows:2})}
@@ -6431,12 +6433,11 @@ function coInfHTML(c,A){
         ${f('cargo','Cargo con el que firmas',I.cargo,{list:'co-cargos',wide:true})}<datalist id="co-cargos">${cargos.map(x=>`<option value="${esc(x)}">`).join('')}</datalist>
         ${f('otros','Otras firmas (una por línea: nombre, cargo)',I.otros,{wide:true,area:true,rows:2})}
         ${f('sede','Campus o edificio (opcional)',I.sede,{ph:'Campus de Castellana'})}
-        ${f('plazo','Plazo de respuesta (días hábiles)',String(I.plazo),{num:true})}
         ${f('resumen',`Resumen ejecutivo${I.resumenAuto?' (automático: se actualiza con los datos)':''}`,I.resumen,{wide:true,area:true,rows:6})}
         ${f('peticiones',`Peticiones, una por línea${I.petAuto?' (automáticas)':''}`,I.peticiones,{wide:true,area:true,rows:7})}
       </div>
       ${canWrite&&(!I.resumenAuto||!I.petAuto)?'<div class="row"><button class="btn ghost sm" data-act="coAuto">Volver a los textos automáticos</button></div>':''}
-      <div class="row" style="gap:16px">${chk('carta','Escrito de queja al principio',I.carta)}${chk('fund','Fundamentación normativa',I.fund)}${chk('pasos','Próximos pasos si no responden',I.pasos)}${chk('anexo','Anexos (testimonios y cuestionario)',I.anexo)}</div>
+      <div class="row" style="gap:16px">${chk('carta','Escrito de queja al principio',I.carta)}${chk('fund','Fundamentación normativa',I.fund)}${chk('anexo','Anexos (testimonios y cuestionario)',I.anexo)}</div>
       <div class="row"><button class="btn primary" data-act="coPdf">Descargar el informe (PDF)</button><button class="btn" data-act="coTexto">Copiar el texto de la queja</button>${D.incidencias.some(i=>i.colectiva===c.id)?'':canWrite?'<button class="btn" data-act="coTablero">Pasar al tablero de quejas</button>':''}</div>
       <p class="small muted" style="margin:0">El texto de la queja sirve para el formulario de quejas y sugerencias del <a href="${esc(AQ_P360)}" target="_blank" rel="noopener">Portal 360º</a> o para un correo; adjunta el PDF.</p></section>
     <section class="panel stack" style="margin-top:12px"><h3 style="margin:0">Datos que destaca el resumen</h3>${coKpisHTML(A)}<p class="small muted" style="margin:0">Se eligen en Resultados con ☆; si no marcas ninguno, salen los más altos de cada ámbito.</p></section>`;
@@ -6497,7 +6498,7 @@ ACT.coStar=async el=>{
 };
 CHG.coLab=async el=>{const c=coSel(),k=el.dataset.k;if(!c)return;const v=el.value.trim();await coGuardarCfg(c,cfg=>{cfg.q=cfg.q||{};cfg.q[k]=Object.assign({},cfg.q[k]);if(v)cfg.q[k].lab=v;else delete cfg.q[k].lab})};
 ACT.coCita=async el=>{const c=coSel(),id=el.dataset.id;if(!c)return;const on=el.getAttribute('aria-pressed')==='true';await coGuardarCfg(c,cfg=>{cfg.citas=Object.assign({},cfg.citas);if(on)delete cfg.citas[id];else cfg.citas[id]=true})};
-CHG.coInf=async el=>{const c=coSel(),k=el.dataset.k;if(!c)return;let v=el.value;if(k==='plazo')v=Math.max(1,Math.min(90,Math.round(Number(v)||15)));await coGuardarCfg(c,cfg=>{cfg.inf=Object.assign({},cfg.inf);cfg.inf[k]=v})};
+CHG.coInf=async el=>{const c=coSel(),k=el.dataset.k;if(!c)return;const v=el.value;await coGuardarCfg(c,cfg=>{cfg.inf=Object.assign({},cfg.inf);cfg.inf[k]=v})};
 CHG.coInfChk=async el=>{const c=coSel(),k=el.dataset.k;if(!c)return;await coGuardarCfg(c,cfg=>{cfg.inf=Object.assign({},cfg.inf);cfg.inf[k]=el.checked})};
 ACT.coAuto=async()=>{const c=coSel();if(!c)return;await coGuardarCfg(c,cfg=>{cfg.inf=Object.assign({},cfg.inf);delete cfg.inf.resumen;delete cfg.inf.peticiones})};
 ACT.coEstado=async()=>{const c=coSel();if(!c)return;const cerrar=c.estado!=='cerrada';if(await patch('colectivas',c.id,{estado:cerrar?'cerrada':'abierta',actualizado:Date.now()})){if(cerrar)CO.ver='informe';toast(cerrar?'Encuesta cerrada: prepara el informe':'Encuesta reabierta')}};
